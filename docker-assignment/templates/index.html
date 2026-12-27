@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scientific Calculator</title>
+  <style>
+    body { font-family: sans-serif; background: #111827; color: #f9fafb; max-width: 420px; margin: 24px auto; padding: 0 12px; }
+    input, button { font-size: 1.1rem; border: 0; border-radius: 8px; padding: 12px; }
+    input { width: 100%; box-sizing: border-box; text-align: right; }
+    #keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 12px; }
+    button { background: #374151; color: #f9fafb; cursor: pointer; }
+    button.equals { background: #2563eb; }
+    #message { color: #fca5a5; min-height: 1.2em; }
+  </style>
+</head>
+<body>
+  <h1>Scientific Calculator</h1>
+  <input id="display" maxlength="200" placeholder="Example: sin(30) + 2^3">
+  <p id="message" role="status"></p>
+  <button id="mode">DEG</button>
+  <div id="keys"></div>
+  <h2>Recent calculations</h2>
+  <ul id="history"></ul>
+  <script>
+    const display = document.getElementById("display");
+    const message = document.getElementById("message");
+    const mode = document.getElementById("mode");
+    const keys = [
+      "sin(", "cos(", "tan(", "(", ")",
+      "asin(", "acos(", "atan(", "^", "sqrt(",
+      "log(", "ln(", "⌫", "fact(", "abs(",
+      "7", "8", "9", "/", "%",
+      "4", "5", "6", "*", "pi",
+      "1", "2", "3", "-", "e",
+      "0", ".", "C", "+", "=",
+    ];
+
+    for (const key of keys) {
+      const button = document.createElement("button");
+      button.textContent = key;
+      if (key === "=") button.className = "equals";
+      button.onclick = () => press(key);
+      document.getElementById("keys").append(button);
+    }
+
+    function press(key) {
+      message.textContent = "";
+      if (key === "C") display.value = "";
+      else if (key === "⌫") display.value = display.value.slice(0, -1);
+      else if (key === "=") calculate();
+      else display.value += key;
+    }
+
+    async function calculate() {
+      message.textContent = "";
+      const response = await fetch("/calculate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expression: display.value, degrees: mode.textContent === "DEG" }),
+      });
+      const data = await response.json();
+      if (response.ok) display.value = data.result;
+      else message.textContent = data.error;
+      loadHistory();
+    }
+
+    async function loadHistory() {
+      const response = await fetch("/history");
+      if (!response.ok) return;
+      const entries = await response.json();
+      const items = entries.map((entry) => {
+        const item = document.createElement("li");
+        item.textContent = entry;
+        return item;
+      });
+      document.getElementById("history").replaceChildren(...items);
+    }
+
+    mode.onclick = () => { mode.textContent = mode.textContent === "DEG" ? "RAD" : "DEG"; };
+    display.onkeydown = (event) => { if (event.key === "Enter") calculate(); };
+    loadHistory();
+  </script>
+</body>
+</html>
