@@ -21,6 +21,7 @@
   <button id="mode">DEG</button>
   <div id="keys"></div>
   <h2>Recent calculations</h2>
+  <button id="clear-history">Clear history</button>
   <ul id="history"></ul>
   <script>
     const display = document.getElementById("display");
@@ -76,6 +77,13 @@
       });
       document.getElementById("history").replaceChildren(...items);
     }
+
+    document.getElementById("clear-history").onclick = async () => {
+      if (!confirm("Delete the history for all visitors?")) return;
+      const response = await fetch("/history", { method: "DELETE" });
+      if (!response.ok) message.textContent = "Could not clear history";
+      loadHistory();
+    };
 
     mode.onclick = () => { mode.textContent = mode.textContent === "DEG" ? "RAD" : "DEG"; };
     display.onkeydown = (event) => { if (event.key === "Enter") calculate(); };

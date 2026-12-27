@@ -122,5 +122,14 @@ def history():
         return jsonify(error="History is unavailable"), 503
 
 
+@app.delete("/history")
+def clear_history():
+    try:
+        db.delete("history")
+    except redis.RedisError:
+        return jsonify(error="History is unavailable"), 503
+    return jsonify(cleared=True)
+
+
 if __name__ == "__main__":
     app.run(port=5000)
